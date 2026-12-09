@@ -1,0 +1,1457 @@
+/*
+  The app's stylesheet. The design system is the kit's (public/assets/*.css, linked plain in index.html,
+  unlayered). This file adds three things and nothing else:
+    1. the self-hosted fonts and the dealt tokens (fonts.css, tokens.css);
+    2. Tailwind v4 without its preflight, its theme reset and mapped onto the kit's tokens, so a utility
+       can only ever say what the system says (text-muted, bg-surface, font-code);
+    3. page CSS: only where the kit's references say page CSS (inside a visual, the app frame, the
+       section-specific parts the kit has no class for).
+*/
+@import './fonts.css';
+@import './tokens.css';
+
+@layer theme, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source '../';
+
+@theme {
+  --*: initial;
+  --breakpoint-sm: 640px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+}
+@theme inline {
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --font-body: var(--font-text);
+  --font-head: var(--font-display);
+  --font-code: var(--font-mono);
+}
+
+/* ---------------------------------------------------------------- the page shell
+   React mounts in #root; it draws no box of its own, so the page is the kit's shell: header.nav, main, footer. */
+#root {
+  display: contents;
+}
+/* the logo's initial is drawn, not written: the mark is a picture of a letter (aria-hidden), the name follows it */
+.mark--initial[data-initial]::before {
+  content: attr(data-initial);
+}
+/* the dealt pill's secondary is a tonal fill one step off the dark ground (1.2:1): a hairline in the ink's line
+   colour sets it off, as system.css gives the plain secondary */
+html[data-buttons='pill'] .btn--secondary,
+html[data-buttons='pill'] .btn--secondary:hover {
+  border-color: var(--line-strong);
+}
+/* the fragments' muted words (meta, labels, times) lifted to 4.5:1 on their dark surface: the kit's muted ink is
+   mixed for a light fragment */
+.ui {
+  --u-muted: color-mix(in oklab, var(--fx-muted, #6b6b6b) 70%, var(--fx-ink, #111111));
+}
+/* an avatar's initials on a dark fragment: a light tint of its hue (the kit's dark tint is for a light surface) */
+.ui-avatar {
+  color: color-mix(in oklab, oklch(0.86 0.06 var(--h)) 70%, var(--u-ink));
+}
+
+/* ---------------------------------------------------------------- nav: the section on screen
+   The home page marks the word of the section on screen with aria-current="true" (scroll-spy); inner
+   pages mark their page with "page". The bar is the kit's own rule for "page", mirrored. */
+.nav__link[aria-current='true']::after {
+  content: '';
+  position: absolute;
+  left: var(--s-3);
+  right: var(--s-3);
+  bottom: -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .nav__link[aria-current='true']::after {
+    left: var(--s-2);
+    right: var(--s-2);
+  }
+}
+@media (max-width: 1023px) {
+  .nav.is-open .nav__link[aria-current='true']::after {
+    left: 0;
+    right: auto;
+    width: 24px;
+    bottom: 10px;
+  }
+}
+
+/* ---------------------------------------------------------------- hero: the stage and its links */
+/* the CV link and the two profiles: their own row under the buttons, the first mark on the buttons' left line */
+.hero-profiles {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: var(--s-1);
+  margin-left: -12px;
+}
+.hero-profiles:has(> .hero-cv) {
+  margin-left: 0;
+}
+.hero-profiles > .hero-cv {
+  margin-right: var(--s-3);
+}
+.hero-profile {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-btn);
+  color: var(--muted);
+  transition: color var(--dur) var(--ease);
+}
+.hero-profile:hover,
+.hero-profile:focus-visible {
+  color: var(--ink);
+}
+.hero-profile svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* the stage runs edge to edge (the kit's 3b, a picture on the stage): a dark ground with a low sage glow
+   where the stack stands; the poster over it, then the live scene, then the pause disc */
+.stack-stage {
+  isolation: isolate;
+}
+.stack-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(46% 58% at 56% 52%, color-mix(in oklab, var(--p-accent) 11%, transparent), transparent 72%),
+    radial-gradient(80% 60% at 50% 100%, color-mix(in oklab, #000 34%, transparent), transparent 70%);
+}
+.stack-stage > picture {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transition: opacity 300ms var(--ease);
+}
+.stack-stage > picture > img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+}
+.stack-stage > picture.is-under {
+  opacity: 0;
+}
+.stack-stage > .stack-live {
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 300ms var(--ease);
+}
+.stack-stage > .stack-live.is-ready {
+  opacity: 1;
+}
+.stack-stage > .stack-pause {
+  right: max(12px, calc((100vw - min(100vw - 2 * var(--gut), var(--container))) / 2));
+  bottom: var(--s-5);
+}
+/* a phone: the kit gives a picture's stage a 4:5 box under the head, which this head (a three-line h1, the lead,
+   two buttons and the profiles) pushes 216px past the fold at 390x844. The stage takes what the head leaves of the
+   first screen instead, as the kit's rule for a render does (3b), at least 240 tall: the hero ends at the fold with
+   the whole stack on it (the poster is contained), and a short phone grows the hero (system.css) */
+@media (max-width: 639px) {
+  .hero--product .hero__stage.stack-stage {
+    flex: 1 1 auto;
+    aspect-ratio: auto;
+    min-height: 240px;
+  }
+}
+/* the name of a tool under the pointer: one plain label in the page's colours, no blur */
+.stack-tag {
+  padding: 6px 10px;
+  border: 1px solid color-mix(in oklab, var(--p-ink) 18%, transparent);
+  border-radius: var(--r-sm);
+  background: color-mix(in oklab, var(--p-bg) 84%, transparent);
+  color: var(--p-ink);
+  font: 500 13px/1.2 var(--font-text);
+  white-space: nowrap;
+  box-shadow: 0 10px 28px -14px rgb(0 0 0 / 0.7);
+}
+
+/* ---------------------------------------------------------------- visuals beside a split */
+.split-visual,
+.agents-panel {
+  --p-r: var(--r-md);
+  border-radius: var(--p-r);
+}
+.split-visual {
+  aspect-ratio: 5 / 4;
+  min-height: 0;
+  align-self: center;
+}
+.agents-panel {
+  margin-top: var(--s-7);
+}
+/* a fragment rising in one of these panels is centred by its true width (--w), as in the kit's frames */
+:is(.split-visual, .agents-panel) > .stage > .at-rise {
+  --ax: max(24px, calc(50% - var(--w, 64%) / 2));
+}
+#devops .split-visual > .stage > .at-rise {
+  --w: 520px;
+}
+.agents-panel > .stage > .at-rise {
+  --w: 720px;
+}
+@media (max-width: 1023px) {
+  .split-visual {
+    margin-top: var(--s-6);
+  }
+}
+/* 640 to 1279, where a section keeps at least its screen and grows past it: the split's picture takes the height
+   the screen leaves (the kit's .fill) in place of its 5:4 box, which left a short laptop screen (1024x768) and a
+   tall tablet (820x1180) a band of empty ground under it, and the gaps between sections uneven. It never goes
+   under its panel's least height or its own content; stacked (to 1023), the words keep their height and the
+   picture's row takes the rest */
+@media (min-width: 640px) and (max-width: 1279px) {
+  main > section > .wrap.grid:has(> .split-visual) {
+    align-content: stretch;
+  }
+  /* (the weight of .wrap.grid: the About picture is a square from 1024 otherwise) */
+  .wrap.grid > .split-visual {
+    aspect-ratio: auto;
+    align-self: stretch;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  main > section > .wrap.grid:has(> .split-visual) {
+    grid-template-rows: auto 1fr;
+  }
+}
+@media (max-width: 639px) {
+  /* max-width: a diagram's 300px floor (--dg-min) would otherwise carry through the 1:1 ratio into the width on a 320 phone */
+  .split-visual {
+    aspect-ratio: 1;
+    max-width: 100%;
+  }
+}
+
+/* the statement (#approach): the drawn copy is the block the moment splits; the .sr-only copy beside it is read */
+.approach__statement > .mo-wh__text {
+  display: block;
+}
+
+/* under 360px the bar holds the mark, the main action and the menu: the name stays in the link for screen readers */
+@media (max-width: 359px) {
+  .nav__logo {
+    min-width: 44px;
+  }
+  .nav__logo > .nav__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* ---------------------------------------------------------------- the app frame (sections-library.md, app-frame: the whole recipe) */
+.app.ui {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  margin-top: var(--s-7);
+  background: var(--u-bg);
+  border: 1px solid var(--u-border);
+  border-radius: var(--u-r);
+  box-shadow: var(--u-shadow);
+}
+.app > .app__pane {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.app > .app__pane + .app__pane {
+  border-left: 1px solid var(--u-line);
+}
+.app > .app__pane > .ui-panel {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* the list shows whole rows only (head 44, 56 a row), as many as its pane holds: no row cut or faded by the pane's foot */
+.app > .app__pane--list {
+  container-type: size;
+}
+@container (max-height: 603.98px) {
+  .app__pane--list .ui-win__row:nth-child(n + 10) {
+    display: none;
+  }
+}
+@container (max-height: 547.98px) {
+  .app__pane--list .ui-win__row:nth-child(n + 9) {
+    display: none;
+  }
+}
+@container (max-height: 491.98px) {
+  .app__pane--list .ui-win__row:nth-child(n + 8) {
+    display: none;
+  }
+}
+@container (max-height: 435.98px) {
+  .app__pane--list .ui-win__row:nth-child(n + 7) {
+    display: none;
+  }
+}
+@container (max-height: 379.98px) {
+  .app__pane--list .ui-win__row:nth-child(n + 6) {
+    display: none;
+  }
+}
+@container (max-height: 323.98px) {
+  .app__pane--list .ui-win__row:nth-child(n + 5) {
+    display: none;
+  }
+}
+@container (max-height: 267.98px) {
+  .app__pane--list .ui-win__row:nth-child(n + 4) {
+    display: none;
+  }
+}
+@container (max-height: 211.98px) {
+  .app__pane--list .ui-win__row:nth-child(n + 3) {
+    display: none;
+  }
+}
+@container (max-height: 155.98px) {
+  .app__pane--list .ui-win__row:nth-child(n + 2) {
+    display: none;
+  }
+}
+/* the open file fills its pane: the code is cut inside its own box and the line's note stays in the window */
+.app > .app__pane--open > .ui-code {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.app > .app__pane--open .ui-code__pre {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.app > .app__pane--open .ui-code__hint {
+  flex: none;
+}
+/* whole lines only, as many as the pane holds (tabs 41, note 40, padding 24, 20 a line): a line cut by the pane's foot
+   would hang, unseen, over the ground below the window. The marked lines (the 3rd, 7th and 10th) stay down to 10 lines */
+.app > .app__pane--open {
+  container-type: size;
+}
+@container (max-height: 504px) {
+  .app__pane--open .ui-code__ln:nth-child(n + 14) {
+    display: none;
+  }
+}
+@container (max-height: 364px) {
+  .app__pane--open .ui-code__ln:nth-child(n + 11) {
+    display: none;
+  }
+}
+@container (max-height: 304px) {
+  .app__pane--open .ui-code__ln:nth-child(n + 8) {
+    display: none;
+  }
+}
+/* a phone's pane (under 480px wide) holds about 35 characters a row: a longer line wraps under its own number, as an
+   editor's soft wrap, so no line is ever cut at the side, and the second tab steps aside so the tab row is never cut
+   either. The window then counts rows, not lines (tabs 40, padding 24, note 40, 20 a row; the long lines take two):
+   whole lines only, as many as its rows hold, as above */
+@container (max-width: 479.98px) {
+  .app__pane--open .ui-code__ln {
+    padding-left: 40px;
+    padding-right: 8px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .app__pane--open .ui-code__tab:not(.is-on) {
+    display: none;
+  }
+}
+@container (max-width: 479.98px) and (max-height: 683.98px) {
+  .app__pane--open .ui-code__ln:nth-child(n + 14) {
+    display: none;
+  }
+}
+@container (max-width: 479.98px) and (max-height: 483.98px) {
+  .app__pane--open .ui-code__ln:nth-child(n + 13) {
+    display: none;
+  }
+}
+@container (max-width: 479.98px) and (max-height: 463.98px) {
+  .app__pane--open .ui-code__ln:nth-child(n + 11) {
+    display: none;
+  }
+}
+@container (max-width: 479.98px) and (max-height: 403.98px) {
+  .app__pane--open .ui-code__ln:nth-child(n + 9) {
+    display: none;
+  }
+}
+@container (max-width: 479.98px) and (max-height: 363.98px) {
+  .app__pane--open .ui-code__ln:nth-child(n + 8) {
+    display: none;
+  }
+}
+@container (max-width: 479.98px) and (max-height: 323.98px) {
+  .app__pane--open .ui-code__ln:nth-child(n + 6) {
+    display: none;
+  }
+}
+@container (max-width: 479.98px) and (max-height: 263.98px) {
+  .app__pane--open .ui-code__ln:nth-child(n + 4) {
+    display: none;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .app.ui {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  }
+}
+@media (max-width: 1023px) {
+  .app.ui {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .app > .app__pane--list {
+    height: 156px;
+  }
+  .app .ui-win__side {
+    display: none;
+  }
+  .app .ui-win__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app > .app__pane + .app__pane {
+    border-left: 0;
+    border-top: 1px solid var(--u-line);
+  }
+}
+@media (max-width: 639px) {
+  .app.ui {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .app > .app__pane--list {
+    display: none;
+  }
+  .app > .app__pane + .app__pane {
+    border-top: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- about: the profile card on the lit ground */
+@media (min-width: 1024px) {
+  .about > .about__visual {
+    aspect-ratio: 1;
+    align-self: start;
+  }
+}
+.about__visual {
+  --vy: 50%;
+}
+/* the kit sizes a centred fragment by --w (system.css); never wider than the panel less its gutters */
+.about__at {
+  --w: 440px;
+  width: min(var(--w), calc(100% - 48px));
+}
+.profile {
+  width: 100%;
+  padding: 20px;
+}
+.profile__top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 16px;
+}
+.profile__photo {
+  display: block;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.profile__photo--initials {
+  display: grid;
+  place-items: center;
+  background: var(--u-tint-2);
+  color: var(--u-accent-text);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  box-shadow: inset 0 0 0 1px var(--u-line-2);
+}
+.profile__who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.profile__name {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.profile__role {
+  color: var(--u-text-2);
+}
+.profile__place {
+  color: var(--u-muted);
+}
+.profile__rows > li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--u-line);
+}
+.profile__rows > li:last-child {
+  padding-bottom: 0;
+}
+.profile__key {
+  color: var(--u-muted);
+}
+.profile__value {
+  display: grid;
+  gap: 2px;
+  font-weight: 500;
+}
+.profile__sub {
+  color: var(--u-text-2);
+  font-weight: 400;
+}
+
+/* on a phone a panel holding a whole card grows with it: the card stands in the flow, the ground around it */
+@media (max-width: 639px) {
+  .panel.panel--flow {
+    aspect-ratio: auto;
+    --p-h: 0px;
+    padding: var(--s-6) var(--s-5);
+  }
+  .panel--flow > .stage {
+    position: relative;
+    inset: auto;
+  }
+  .panel--flow > .stage > .at-center {
+    position: relative;
+    left: auto;
+    top: auto;
+    translate: none;
+    width: 100%;
+    max-width: none;
+  }
+}
+
+/* ---------------------------------------------------------------- product marks drawn from the sprite (TechIcon)
+   The kit's icon.css sizes and plates a mark as img.ic; the marks here are svg.ic (<use> of the page's sprite), so its
+   img-only rules are mirrored, value for value. The rest of icon.css reads classes and holds for both. */
+.ic-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ic-tile > svg.ic,
+.ic-file > svg.ic,
+.ic-point > svg.ic {
+  width: var(--ic-s);
+}
+.ic-tile > svg.ic.ic-land {
+  width: calc(var(--tile) * 0.7);
+  height: auto;
+  max-height: 80%;
+}
+.ic-tile > svg.ic.ic-tall {
+  height: calc(var(--tile) * 0.68);
+  width: auto;
+  max-width: 80%;
+}
+:is(.ground-inverse, .ic-dark) :is(.ic-chip, .ic-file) > svg.ic {
+  box-sizing: content-box;
+  padding: 3px;
+  border-radius: 7px;
+  background: color-mix(in oklab, var(--ink) 94%, var(--bg));
+}
+:is(.ground-inverse, .ic-dark) .ic-file > svg.ic {
+  padding: 4px;
+  border-radius: 10px;
+}
+:is(.ground-inverse, .ic-dark) :is(.ic-chip, .ic-file) > svg.ic-ink {
+  filter: none;
+}
+:is(.ground-inverse, .ic-dark) :is(.ic-chip, .ic-file) > svg.ic-paper {
+  filter: invert(1);
+}
+
+/* ---------------------------------------------------------------- the stack mosaic */
+/* the kit's .fill (flex: 1 1 0) may shrink a picture; the mosaic grows to the screen's foot but never below its
+   content: on a phone its cells are taller than the screen and would be clipped */
+#stack .stack-grid.fill {
+  flex: 1 0 auto;
+}
+.stack-cell {
+  display: flex;
+  flex-direction: column;
+}
+.stack-cell > .ic-cell__name {
+  font-size: var(--t-card);
+  line-height: 1.3;
+}
+.stack-cell > .ic-cell__meta {
+  color: color-mix(in srgb, var(--ink) 80%, var(--bg));
+}
+/* the area's tray of the lit ground (cards.css .panel), filling the cell under its line; a fragment on it takes
+   the palette cards.css gives a .stage (one step lighter than the card), as it sits in the tray's flow */
+.stack-cell__tray {
+  --p-h: 0px;
+  --p-r: var(--r-md);
+  --vy: 50%;
+  --fx-bg: var(--frag, oklch(from var(--card) clamp(calc(l + 0.05), calc((l - 0.5) * 1000), 1) calc(c * 0.5) h));
+  --fx-surface: var(--card);
+  --fx-ink: var(--ink);
+  --fx-muted: var(--muted);
+  --fx-accent: var(--accent);
+  --fx-accent-ink: var(--accent-ink);
+  --ui-font: var(--font-text);
+  --ui-radius: 10px;
+  flex: 1 0 auto;
+  display: grid;
+  place-items: center;
+  min-height: 104px;
+  margin-top: var(--s-4);
+  padding: var(--s-4);
+  border-radius: var(--p-r);
+}
+/* a wall of marks, or one or two set large */
+.stack-cell__marks {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stack-cell--focal .stack-cell__marks {
+  gap: var(--s-3);
+}
+.stack-cell__marks > li {
+  display: flex;
+}
+/* a short named list on a small surface of its own, so its words never sit on the lit ground */
+.stack-list {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  color: var(--u-ink);
+  font-size: var(--t-small);
+  line-height: 20px;
+}
+.stack-list > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  padding: 2px 10px 2px 2px;
+}
+@media (min-width: 1280px) {
+  /* every cell of a row starts its tray on one line */
+  .stack-cell > .ic-cell__meta {
+    min-height: 2lh;
+  }
+}
+/* the kit's four columns from 640px leave a tablet cell too narrow for its words: two up to the laptop */
+@media (max-width: 1023px) {
+  #stack .stack-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* a phone: the section is two screens (--hm: 2 on it). The kit's two columns stay (icon.css), the one- and
+   two-mark areas side by side in them; a wall of marks or a named list needs the screen's width and takes the
+   whole row, its marks in one line. The areas' lines are cut (layout-v4: cut the phone copy), as the marks and
+   the lists say what each area holds; at full length the eight cells ran to three screens */
+@media (max-width: 639px) {
+  #stack :is(.stack-cell--wall, .stack-cell--list) {
+    grid-column: 1 / -1;
+  }
+  .stack-cell > .ic-cell__meta {
+    display: none;
+  }
+  .stack-cell__tray {
+    min-height: 0;
+    margin-top: 0;
+    padding: var(--s-3);
+  }
+  .stack-cell--wall .ic-tile {
+    --tile: 32px;
+  }
+  .stack-cell--focal .ic-tile {
+    --tile: 40px;
+  }
+}
+
+/* a row of real marks under a paragraph (the kit resets list margins: none here, or .stack-5's spacing is lost) */
+.tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+.tool-row > li {
+  display: flex;
+}
+
+/* ---------------------------------------------------------------- the agent's run (in the kit's UI tokens) */
+.agent-run {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 16px 18px 18px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--u-ink);
+}
+.agent-run__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.agent-run__title {
+  font-weight: 600;
+  font-size: 14px;
+}
+.agent-run__task {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: calc(var(--u-r) * 0.6);
+  background: var(--u-fill-2);
+}
+.agent-run__label {
+  font-size: 12px;
+  color: var(--u-muted);
+}
+.agent-run__text {
+  font-size: 14px;
+  line-height: 20px;
+}
+.agent-run__steps {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.agent-run__step {
+  display: grid;
+  grid-template-columns: 18px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--u-line);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  transition: color var(--dur) var(--ease);
+}
+.agent-run__step:last-child {
+  border-bottom: 0;
+}
+.agent-run__mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+.agent-run__mark > * {
+  grid-area: 1 / 1;
+}
+.agent-run__mark svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--u-accent-text, var(--u-accent));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* the ring of a call that is running: the kit's .ui-spin drawn without its endless spin; the timeline turns it once */
+.agent-run__spin {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid color-mix(in oklab, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  visibility: hidden;
+}
+.agent-run__step.is-run .agent-run__spin {
+  visibility: visible;
+}
+.agent-run__step:is(.is-run, .is-wait) svg {
+  visibility: hidden;
+}
+/* a step not run yet reads in the muted ink (4.5:1 on the window), its mark hidden */
+.agent-run__step.is-wait {
+  color: var(--u-muted);
+}
+.agent-run__tool {
+  font-weight: 600;
+}
+.agent-run__arg {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--u-muted);
+}
+.agent-run__out {
+  color: var(--u-muted);
+  white-space: nowrap;
+}
+.agent-run__result {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: calc(var(--u-r) * 0.6);
+  background: var(--u-tint);
+}
+.agent-run__ok {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--u-accent);
+}
+.agent-run__ok svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--u-accent-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.agent-run__dim {
+  color: var(--u-muted);
+}
+@media (max-width: 639px) {
+  .agent-run__step {
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+  }
+  .agent-run__arg {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- experience: the career timeline to scale */
+/* the window (the visual) right and the open role's words left, as every split of the page; the window comes
+   first in the markup, so the roles are read and tabbed to before the details they open */
+@media (min-width: 1024px) {
+  .roles > .roles__visual {
+    grid-column: 7 / span 6;
+    grid-row: 1;
+    align-self: stretch;
+  }
+  .roles > .roles__panels {
+    grid-column: 1 / span 6;
+    grid-row: 1;
+  }
+}
+.roles__visual {
+  --p-h: 0px;
+  --p-r: var(--r-md);
+  --vy: 50%;
+  display: grid;
+  align-items: center;
+  padding: var(--s-6) var(--s-5);
+  border-radius: var(--p-r);
+}
+.career {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 480px;
+  justify-self: center;
+}
+.career__list {
+  position: relative;
+  display: grid;
+  grid-template-columns: 46% minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  padding: 6px 0;
+}
+.career__row {
+  grid-column: 1 / -1;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-height: 56px;
+  margin: 0;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--u-text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+.career__row:hover {
+  background: var(--u-fill);
+  color: var(--u-ink);
+}
+.career__row[aria-selected='true'] {
+  background: var(--u-fill-2);
+  color: var(--u-ink);
+}
+.career__title {
+  font-weight: 500;
+}
+.career__company {
+  color: var(--u-muted);
+}
+/* one drawing over the bar column of every row: a year a hairline, a role a bar, its length its months */
+.career__chart {
+  position: absolute;
+  top: 6px;
+  left: calc(46% + 8px);
+  width: calc(54% - 24px);
+  height: calc(100% - 12px);
+  overflow: visible;
+  pointer-events: none;
+}
+.career__tick {
+  stroke: var(--u-line-2);
+  stroke-width: 1;
+}
+.career__bar {
+  stroke: color-mix(in oklab, var(--u-ink) 36%, transparent);
+  stroke-width: 8;
+  transition: stroke var(--dur) var(--ease);
+}
+.career__bar.is-open {
+  stroke: var(--u-accent);
+}
+/* the years over the bars, as a Gantt chart's scale: read before the rows they measure */
+.career__axis {
+  position: relative;
+  height: 32px;
+  margin: 0 16px 0 calc(46% + 8px);
+  border-bottom: 1px solid var(--u-line);
+}
+.career__year {
+  position: absolute;
+  top: 8px;
+  left: calc(var(--x) * 100%);
+  translate: -50% 0;
+  color: var(--u-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 639px) {
+  .career__year--odd {
+    display: none;
+  }
+}
+/* the open role */
+.roles__panels {
+  display: grid;
+}
+.roles__panel {
+  grid-area: 1 / 1;
+  display: grid;
+  align-content: start;
+  gap: var(--s-4);
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 200ms var(--ease),
+    visibility 0s linear 200ms;
+}
+.roles__panel.is-open {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+.roles__head {
+  font-size: var(--t-card);
+  line-height: 1.3;
+}
+.roles__meta {
+  color: color-mix(in srgb, var(--ink) 80%, var(--bg));
+}
+.roles__duties {
+  margin-top: var(--s-1);
+}
+/* what the role achieved: set apart by a hairline and the heavier weight, its text on the column edge */
+.roles__results {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+  padding: var(--s-4) 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.roles__results > li {
+  color: var(--ink);
+  font-weight: 500;
+}
+.roles__tools {
+  margin-top: var(--s-1);
+}
+@media (max-width: 1023px) {
+  .roles__visual {
+    padding: var(--s-5) var(--s-4);
+  }
+  /* across the whole column the hairline would read as a section line: air and weight alone set the results apart */
+  .roles__results {
+    border-top: 0;
+    padding-top: var(--s-2);
+  }
+}
+/* a phone: the window over the open role, which keeps the section under one and a half screens (a taller one is
+   framed again a screen down, where the projects would show); the rows stay 44px tap targets */
+@media (max-width: 639px) {
+  .roles__visual {
+    padding: var(--s-4);
+  }
+  .career__row {
+    min-height: 48px;
+    padding-block: 6px;
+  }
+  /* a long title runs past its column into the chart here: the year lines give way (the axis keeps the years),
+     and each bar moves down to its company's line, whose words end inside the column. The drawing's user unit
+     is one row high (its viewBox counts rows), so 0.2px is a fifth of a row: from the row's middle to the
+     company line's */
+  .career__tick {
+    display: none;
+  }
+  .career__bar {
+    translate: 0 0.2px;
+  }
+  .roles__panel {
+    gap: var(--s-3);
+  }
+  .roles__duties {
+    gap: var(--s-2);
+  }
+}
+
+/* ---------------------------------------------------------------- project cards: the 3D hover */
+/* the featured pair stays two-up from 720px, as the kit keeps a span-6 pair of cards with pictures (system.css,
+   spans): stacked, two 16:9 covers at the tablet's full width ran the section past a screen */
+@media (min-width: 720px) and (max-width: 1023px) {
+  .project-grid > li.span-6 {
+    grid-column: auto / span 6;
+  }
+}
+.project-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition:
+    transform 420ms var(--ease),
+    translate var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+.project-card.is-tilting {
+  transition:
+    transform 90ms linear,
+    translate var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+.project-card:hover {
+  translate: 0 -2px;
+  border-color: var(--line-strong);
+}
+.project-card:focus-within {
+  translate: 0 -2px;
+}
+.project-card__media {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: var(--p-bg);
+  transition: transform 420ms var(--ease);
+}
+.project-card__media img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  transition: scale 300ms var(--ease);
+}
+.project-card:hover .project-card__media img {
+  scale: 1.03;
+}
+.project-card__body {
+  display: grid;
+  align-content: start;
+  gap: var(--s-3);
+  padding: var(--s-5);
+  transition: transform 420ms var(--ease);
+}
+/* a phone: a wider cover and the phone card's padding, so the two featured cards and their head stay under one
+   and a half screens (a taller section is framed again a screen down, where the services would show) */
+@media (max-width: 639px) {
+  .project-card__media {
+    aspect-ratio: 21 / 9;
+  }
+  .project-card__body {
+    padding: var(--s-4);
+  }
+}
+/* the depth layers part only while the card turns */
+.project-card.is-tilting .project-card__media {
+  transform: translateZ(10px);
+}
+.project-card.is-tilting .project-card__body {
+  transform: translateZ(22px);
+}
+.project-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.07), transparent 62%);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+}
+.project-card.is-tilting::after {
+  opacity: 1;
+}
+.project-card__title {
+  font-size: var(--t-card);
+  line-height: 1.3;
+}
+.project-card__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+/* the ring goes round the whole card (below); the title itself shows the focus too, underlined in the action colour */
+.project-card__link:focus-visible {
+  outline: none;
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--action);
+  text-underline-offset: 4px;
+}
+.project-card:has(.project-card__link:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.project-card__text {
+  color: color-mix(in srgb, var(--ink) 80%, var(--bg));
+}
+.project-card__tools {
+  margin-top: var(--s-2);
+}
+
+/* ---------------------------------------------------------------- services (the kit's services-list) */
+.services__rows > li {
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: var(--s-4);
+  row-gap: 2px;
+  padding-block: 12px;
+}
+.services__rows > li:first-child {
+  padding-top: 0;
+}
+.services__rows > li > .services__icon {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: flex;
+  padding-top: 2px;
+}
+.services__rows > li > .rows__name,
+.services__rows > li > p {
+  grid-column: 2;
+}
+.services__rows > li > .rows__name {
+  line-height: 1.4;
+}
+.services__rows > li > p {
+  color: color-mix(in srgb, var(--ink) 80%, var(--bg));
+  font-size: var(--t-small);
+  line-height: 1.45;
+}
+.services__visual {
+  --vy: 50%;
+  --p-r: var(--r-md);
+  border-radius: var(--p-r);
+}
+@media (min-width: 1024px) {
+  .services > .services__visual {
+    --p-h: 0px;
+    align-self: stretch;
+  }
+}
+@media (max-width: 1023px) {
+  .services__visual {
+    aspect-ratio: 5 / 4;
+    margin-top: var(--s-6);
+  }
+}
+.services__at {
+  --w: 400px;
+  width: min(var(--w), calc(100% - 48px));
+}
+.services__plan.ui-checks {
+  width: 100%;
+}
+
+/* ---------------------------------------------------------------- contact */
+.contact-lines > li {
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--s-4);
+}
+.contact-lines > li > .contact-lines__icon {
+  display: flex;
+}
+.contact-lines__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.contact-lines .rows__name {
+  color: var(--muted);
+  font-size: var(--t-small);
+  font-weight: 400;
+}
+.contact-lines__link {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--dur) var(--ease);
+}
+.contact-lines__link:hover {
+  text-decoration-color: currentColor;
+}
+/* a phone: the link's own box is a 44px tap target, grown into the row's padding so the row keeps its height */
+@media (max-width: 639px) {
+  .contact-lines__link {
+    display: inline-block;
+    padding-block: 10px;
+    margin-block: -10px;
+  }
+}
+.contact-form__trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- the projects page */
+.filters {
+  display: grid;
+  gap: var(--s-4);
+}
+.filters__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+}
+.filters__label {
+  min-width: 72px;
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+.filters__group--select .field {
+  width: min(100%, 280px);
+}
+.tab[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+.filters__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-top: var(--s-6);
+  min-height: var(--btn-h-sm);
+}
+.filters__count {
+  color: var(--muted);
+}
+.projects-grid {
+  margin: var(--s-5) 0 0;
+  padding: 0;
+  list-style: none;
+  row-gap: var(--s-6);
+}
+.projects-empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-4);
+  margin-top: var(--s-7);
+}
+
+/* ---------------------------------------------------------------- case studies */
+.case-head__back {
+  color: var(--muted);
+}
+.case-head__back:hover {
+  color: var(--ink);
+}
+.case-head__media {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--p-bg);
+}
+.case-head__media img {
+  width: 100%;
+  height: auto;
+}
+.case-facts .rows__value {
+  white-space: normal;
+  max-width: 34ch;
+}
+.case-results > li {
+  grid-template-columns: minmax(0, 1fr);
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--s-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gallery__item {
+  grid-column: span 4;
+}
+.gallery__item--desktop {
+  grid-column: span 8;
+}
+.gallery__item--tablet {
+  grid-column: span 6;
+}
+.gallery__item--mobile {
+  grid-column: span 3;
+}
+.gallery__open {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  cursor: zoom-in;
+}
+.gallery__open img {
+  width: 100%;
+  height: auto;
+  transition: scale 300ms var(--ease);
+}
+.gallery__open:hover img {
+  scale: 1.03;
+}
+@media (max-width: 1023px) {
+  .gallery__item,
+  .gallery__item--desktop,
+  .gallery__item--tablet {
+    grid-column: span 12;
+  }
+  .gallery__item--mobile {
+    grid-column: span 6;
+  }
+}
+.lightbox {
+  width: min(1200px, 100vw - 2 * var(--gutter));
+  max-height: calc(100svh - 48px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  color: var(--ink);
+}
+.lightbox::backdrop {
+  background: rgb(0 0 0 / 0.78);
+}
+.lightbox__figure {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  background: var(--p-bg);
+}
+.lightbox__figure img {
+  width: auto;
+  max-width: 100%;
+  max-height: calc(100svh - 140px);
+  object-fit: contain;
+}
+.lightbox__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-top: 1px solid var(--line);
+}
+.lightbox__close {
+  margin-left: auto;
+}
+.lightbox__count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- the short pages */
+.privacy__text p {
+  color: var(--ink);
+}
+.not-found .btn-row {
+  margin-top: var(--s-5);
+}

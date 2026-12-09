@@ -1,0 +1,17 @@
+{
+  "hash": "5dacd6c2",
+  "time": 4.2,
+  "margin": [
+    0.94,
+    0.92
+  ],
+  "hero": [
+    "wide",
+    "mid",
+    "tall"
+  ],
+  "covers": [
+    "enterprise-backends",
+    "full-stack-delivery"
+  ]
+}

@@ -1,0 +1,16 @@
+dist
+.ssr
+public/assets
+.claude
+.taste-skill
+content-source
+package-lock.json
+playwright-report
+test-results
+qa
+shots
+# kept byte-exact: the SSR placeholders inside #root (whitespace there breaks hydration), the dealt :root block as printed, and generated data
+index.html
+src/styles/tokens.css
+src/three/poster.json
+src/content/icon-sprite.ts

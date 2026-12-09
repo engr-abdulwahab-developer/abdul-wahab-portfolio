@@ -1,0 +1,51 @@
+# Format, lint, types, unit tests, the static build and the headless end-to-end suite, on every push to main
+# and every pull request. The live 3D test (npm run e2e:gpu) needs a desktop graphics card and runs locally.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test
+
+      # SITE_URL (a repository variable) adds the sitemap, canonical links and absolute share images
+      - run: npm run build
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+
+      - name: Install Chrome for Playwright
+        run: npx playwright install --with-deps chrome
+
+      - run: npm run e2e
+
+      - name: Keep the failure traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7

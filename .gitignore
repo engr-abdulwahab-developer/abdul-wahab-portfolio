@@ -1,0 +1,16 @@
+node_modules
+dist
+.ssr
+.env
+.env.*
+!.env.example
+.taste-skill/
+qa/
+shots/
+playwright-report/
+test-results/
+*.log
+.DS_Store
+Thumbs.db
+# the owner's raw exports stay local; extracted facts live in src/content
+content-source/*.pdf
